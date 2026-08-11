@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ModZ Obfuscator V6.5</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a0f;color:#d4d4d4;font-family:Consolas,monospace;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:20px}
+.app{width:100%;max-width:1400px;height:92vh;background:rgba(18,18,28,0.92);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.06);border-radius:16px;display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(0,0,0,0.8);overflow:hidden}
+.header{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid rgba(255,255,255,0.06);background:rgba(0,0,0,0.3);flex-shrink:0}
+.header-left{display:flex;align-items:center;gap:16px}
+.header-left h1{font-size:18px;font-weight:600;background:linear-gradient(135deg,#6c5ce7,#fd79a8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:.5px}
+.badge{font-size:11px;padding:3px 10px;border-radius:20px;background:rgba(108,92,231,0.3);border:1px solid rgba(108,92,231,0.2);color:#a29bfe}
+.status{display:flex;align-items:center;gap:8px;font-size:12px;color:#6c6c7a}
+.status-dot{width:8px;height:8px;border-radius:50%;background:#2ecc71;display:inline-block;transition:background .3s}
+.status-dot.error{background:#e74c3c}
+.status-dot.warning{background:#f39c12}
+.status-dot.working{background:#fdcb6e;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.content{display:flex;flex:1;min-height:0;gap:1px;background:rgba(255,255,255,0.04)}
+.editor-panel{flex:1;display:flex;flex-direction:column;background:rgba(0,0,0,0.4);min-width:0}
+.panel-header{display:flex;justify-content:space-between;align-items:center;padding:8px 16px;background:rgba(255,255,255,0.03);border-bottom:1px solid rgba(255,255,255,0.04);font-size:11px;color:#8a8a9a;flex-shrink:0}
+.panel-header .stats{display:flex;gap:16px;font-size:11px}
+.panel-header .stats span{display:flex;align-items:center;gap:4px}
+.editor-wrap{flex:1;position:relative;overflow:hidden}
+.editor-wrap textarea{width:100%;height:100%;padding:16px;background:transparent;border:none;color:#d4d4d4;font-family:inherit;font-size:13px;line-height:1.6;resize:none;outline:none;tab-size:4}
+.editor-wrap textarea::placeholder{color:#4a4a5a}
+.output-panel{flex:1;display:flex;flex-direction:column;background:rgba(0,0,0,0.4);min-width:0}
+.output-content{flex:1;padding:16px;overflow:auto;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word;font-family:inherit}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px;border-top:1px solid rgba(255,255,255,0.06);background:rgba(0,0,0,0.3);align-items:center;flex-shrink:0}
+.toolbar-group{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.toolbar-separator{width:1px;height:28px;background:rgba(255,255,255,0.08);margin:0 4px}
+.btn{padding:7px 16px;border:1px solid rgba(255,255,255,0.08);border-radius:6px;background:rgba(255,255,255,0.04);color:#c8c8d4;cursor:pointer;font-family:inherit;font-size:12px;transition:all .2s;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.15)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-primary{background:linear-gradient(135deg,#6c5ce7,#a29bfe);border-color:transparent;color:#fff}
+.btn-primary:hover{background:linear-gradient(135deg,#7c6cf7,#b2abfe);box-shadow:0 4px 20px rgba(108,92,231,0.3)}
+.btn-success{background:linear-gradient(135deg,#00b894,#55efc4);border-color:transparent;color:#fff}
+.btn-success:hover{background:linear-gradient(135deg,#00d2a0,#65f5ca);box-shadow:0 4px 20px rgba(0,184,148,0.3)}
+.btn-danger{background:linear-gradient(135deg,#e74c3c,#fd79a8);border-color:transparent;color:#fff}
+.btn-danger:hover{background:linear-gradient(135deg,#f05c4c,#fe89b8);box-shadow:0 4px 20px rgba(231,76,60,0.3)}
+.select-styled{padding:6px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);border-radius:6px;color:#c8c8d4;font-family:inherit;font-size:12px;cursor:pointer;outline:none}
+.select-styled option{background:#1a1a2a}
+.toast-container{position:fixed;top:20px;right:20px;display:flex;flex-direction:column;gap:8px;z-index:9999;max-width:400px;width:100%;pointer-events:none}
+.toast{padding:14px 20px;border-radius:10px;background:rgba(20,20,30,0.95);border:1px solid rgba(255,255,255,0.08);backdrop-filter:blur(12px);color:#d4d4d4;font-size:13px;pointer-events:auto;animation:slideIn .3s ease;box-shadow:0 10px 40px rgba(0,0,0,0.5)}
+.toast-success{border-left:3px solid #00b894}
+.toast-error{border-left:3px solid #e74c3c}
+.toast-warning{border-left:3px solid #f39c12}
+.toast-info{border-left:3px solid #6c5ce7}
+.toast .toast-title{font-weight:600;margin-bottom:4px}
+.toast .toast-msg{font-size:12px;color:#9a9aaa}
+@keyframes slideIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideOut{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(40px)}}
+.footer{padding:8px 20px;border-top:1px solid rgba(255,255,255,0.04);background:rgba(0,0,0,0.2);display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#5a5a6a;flex-shrink:0}
+.footer a{color:#6c5ce7;text-decoration:none}
+.footer a:hover{text-decoration:underline}
+.syn-keyword{color:#fd79a8}
+.syn-string{color:#55efc4}
+.syn-comment{color:#636e72}
+.syn-number{color:#fdcb6e}
+.syn-function{color:#74b9ff}
+.syn-operator{color:#a29bfe}
+.syn-variable{color:#dfe6e9}
+.syn-constant{color:#ff7675}
+@media(max-width:900px){.content{flex-direction:column}.app{height:96vh;border-radius:10px}.editor-panel,.output-panel{min-height:200px}.toolbar{padding:8px 12px}.btn{padding:5px 12px;font-size:11px}.header-left h1{font-size:15px}.badge{display:none}}
+@media(max-width:480px){body{padding:8px}.app{height:98vh;border-radius:8px}.header{padding:10px 14px}.panel-header{font-size:10px}.panel-header .stats{gap:8px}.toolbar-group{gap:4px}.btn{padding:4px 10px;font-size:10px}.toolbar-separator{display:none}}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:rgba(255,255,255,0.02)}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.2)}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="header">
+<div class="header-left"><h1>ModZ Obfuscator</h1><span class="badge">V6.5</span></div>
+<div class="status"><span class="status-dot" id="statusDot"></span><span id="statusText">Ready</span></div>
+</div>
+<div class="content">
+<div class="editor-panel">
+<div class="panel-header"><span>Input</span><div class="stats"><span id="inputChars">0 chars</span><span id="inputLines">0 lines</span></div></div>
+<div class="editor-wrap"><textarea id="inputEditor" placeholder="Paste your Lua/Luau script here..." spellcheck="false"></textarea></div>
+</div>
+<div class="output-panel">
+<div class="panel-header"><span>Output</span><div class="stats"><span id="outputChars">0 chars</span><span id="outputLines">0 lines</span></div></div>
+<div class="output-content" id="outputDisplay"></div>
+</div>
+</div>
+<div class="toolbar">
+<div class="toolbar-group">
+<button class="btn btn-primary" id="btnObfuscate">Obfuscate</button>
+<button class="btn" id="btnCopy">Copy</button>
+<button class="btn" id="btnDownload">Download</button>
+<button class="btn btn-danger" id="btnClear">Clear</button>
+</div>
+<div class="toolbar-separator"></div>
+<div class="toolbar-group">
+<select class="select-styled" id="presetSelect"><option value="safe">Safe</option><option value="balanced" selected>Balanced</option><option value="strong">Strong</option></select>
+<select class="select-styled" id="modeSelect"><option value="luau" selected>Luau</option><option value="lua53">Lua 5.3+</option><option value="lua51">Lua 5.1</option></select>
+<button class="btn" id="btnTest">Test</button>
+</div>
+</div>
+<div class="footer"><span>Client-side processing • Your source stays in your browser</span><span>Creator: ModZ • 2026</span></div>
+</div>
+<div class="toast-container" id="toastContainer"></div>
+<script src="son.js"></script>
+</body>
+</html>
